@@ -1,0 +1,6 @@
+node_modules/
+dist-chrome/
+dist-firefox/
+releases/
+store-assets/html/
+.DS_Store
