@@ -23,8 +23,8 @@
 
 ## Install from Release
 Download the latest prebuilt extension archive from [GitHub Releases](https://github.com/hakuitachi/citeguard/releases):
-- **Chrome / Edge**: `citeguard-v1.0.0-chrome.zip` → unzip and load via `chrome://extensions` (Developer Mode → Load unpacked).
-- **Firefox**: `citeguard-v1.0.0-firefox.zip` → load via `about:debugging#/runtime/this-firefox`.
+- **Chrome / Edge**: `citeguard-v1.0.1-chrome.zip` → unzip and load via `chrome://extensions` (Developer Mode → Load unpacked).
+- **Firefox**: `citeguard-v1.0.1-firefox.zip` → load via `about:debugging#/runtime/this-firefox`.
 
 ## Development & Build
 ```bash

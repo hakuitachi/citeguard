@@ -1,6 +1,6 @@
 {
   "name": "citeguard",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "CiteGuard — 100% browser-local BibTeX One-Click Auditor & Retraction Checker for Chrome, Firefox, and Edge.",
   "type": "module",

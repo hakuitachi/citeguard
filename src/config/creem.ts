@@ -25,16 +25,16 @@ export const CREEM_PLANS: Record<"lifetime" | "annual", CreemPlanConfig> = {
     label: "CiteGuard Pro — Lifetime",
     priceDisplay: "$15",
     billingNote: "One-time payment • Lifetime updates",
-    productId: "prod_citeguard_pro_lifetime",
-    checkoutUrl: "https://www.creem.io/payment/prod_citeguard_pro_lifetime",
+    productId: "prod_iJaDsaIoPeL5HyQDk4lAn",
+    checkoutUrl: "https://www.creem.io/payment/prod_iJaDsaIoPeL5HyQDk4lAn",
   },
   annual: {
     id: "annual",
     label: "CiteGuard Pro — Annual",
     priceDisplay: "$29/yr",
     billingNote: "Billed yearly • Priority scholarly API rules",
-    productId: "prod_citeguard_pro_annual",
-    checkoutUrl: "https://www.creem.io/payment/prod_citeguard_pro_annual",
+    productId: "prod_7RXT66QqYScRTTo9SjhvPE",
+    checkoutUrl: "https://www.creem.io/payment/prod_7RXT66QqYScRTTo9SjhvPE",
   },
 };
 

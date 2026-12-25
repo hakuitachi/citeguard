@@ -26,5 +26,5 @@ with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
   console.log(`Packaged ${outZip} (${stat.size} bytes)`);
 }
 
-zipDir(path.join(ROOT, "dist-chrome"), path.join(RELEASES, "citeguard-v1.0.0-chrome.zip"));
-zipDir(path.join(ROOT, "dist-firefox"), path.join(RELEASES, "citeguard-v1.0.0-firefox.zip"));
+zipDir(path.join(ROOT, "dist-chrome"), path.join(RELEASES, "citeguard-v1.0.1-chrome.zip"));
+zipDir(path.join(ROOT, "dist-firefox"), path.join(RELEASES, "citeguard-v1.0.1-firefox.zip"));
