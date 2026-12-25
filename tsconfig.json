@@ -17,7 +17,8 @@
     "isolatedModules": true,
     "types": [
       "chrome",
-      "vitest/globals"
+      "vitest/globals",
+      "node"
     ]
   },
   "include": [
