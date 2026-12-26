@@ -29,6 +29,8 @@
 | Custom format export (CSV, JSON, APA, IEEE, RIS) | — | ✓ |
 | Creem License Key (7-day offline grace) | — | ✓ |
 
+Buy CiteGuard Pro: [Lifetime $15](https://www.creem.io/payment/prod_iJaDsaIoPeL5HyQDk4lAn) · [Annual $29/yr](https://www.creem.io/payment/prod_7RXT66QqYScRTTo9SjhvPE)
+
 ## Install from Release
 Download the latest prebuilt extension archive from [GitHub Releases](https://github.com/hakuitachi/citeguard/releases):
 - **Chrome / Edge**: `citeguard-v1.0.1-chrome.zip` → unzip and load via `chrome://extensions` (Developer Mode → Load unpacked).
