@@ -1,8 +1,14 @@
 # CiteGuard — BibTeX One-Click Auditor & Retraction Checker
 
-![CiteGuard Hero](store-assets/01-hero.png)
+[![Free Web Auditor](https://img.shields.io/badge/Try%20Online-Free%20BibTeX%20Auditor-0f766e?style=flat-square)](https://citeflow-web-hub.vercel.app/tools/bibtex-retraction-auditor)
+[![arXiv Upgrader](https://img.shields.io/badge/Try%20Online-Batch%20arXiv%20Upgrader-1d4ed8?style=flat-square)](https://citeflow-web-hub.vercel.app/tools/arxiv-bibtex-upgrader)
+[![License: MIT](https://img.shields.io/badge/License-MIT-slate?style=flat-square)](LICENSE)
+
+![CiteGuard Live Retraction & DOI Audit Demo](assets/demo.gif)
 
 **CiteGuard** is a 100% browser-local Manifest V3 browser extension for **Chrome**, **Firefox**, and **Microsoft Edge** that audits BibTeX citations in one click against live **Crossref** and **OpenAlex** scholarly registries.
+
+> **Try it instantly in your browser (no install, no login):** [BibTeX & DOI Retraction Auditor](https://citeflow-web-hub.vercel.app/tools/bibtex-retraction-auditor) · [Batch arXiv → Published BibTeX Upgrader](https://citeflow-web-hub.vercel.app/tools/arxiv-bibtex-upgrader) · [All CiteFlow Tools](https://citeflow-web-hub.vercel.app)
 
 ## Key Features
 - **One-Click Extraction & Hygiene**: Extract and normalize BibTeX directly on Google Scholar, arXiv, IEEE Xplore, PubMed, and Overleaf. Automatically protects acronyms (`{LLM}`, `{IEEE}`, `{GPU}`, `{3D}`), normalizes author lists, disambiguates duplicate keys, and flags missing required fields.
@@ -10,6 +16,8 @@
 - **AI-Hallucinated DOI & Mismatch Catcher**: Detects 404 non-existent DOIs and DOIs whose title, year, or author do not match the BibTeX entry.
 - **1-Click arXiv → Published Upgrade**: Automatically finds peer-reviewed journal/conference publications for `arXiv` preprints and upgrades your BibTeX in one click.
 - **100% Browser-Local Privacy**: Zero backend servers, zero telemetry, zero bundled API keys.
+
+![CiteGuard Hero](store-assets/01-hero.png)
 
 ## Free vs. Pro
 | Feature | Free ($0) | CiteGuard Pro ($15 Lifetime / $29/yr) |
