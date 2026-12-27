@@ -25,6 +25,8 @@ function copyDir(src, dst) {
 const HOST_PERMISSIONS = [
   "https://api.crossref.org/*",
   "https://api.openalex.org/*",
+  "https://inspirehep.net/*",
+  "https://api.datacite.org/*",
   "https://export.arxiv.org/*",
   "https://api.creem.io/*",
 ];
@@ -48,7 +50,7 @@ function makeBaseManifest() {
     manifest_version: 3,
     name: "CiteGuard — BibTeX Auditor & Retraction Checker",
     short_name: "CiteGuard",
-    version: "1.0.2",
+    version: "1.0.3",
     description:
       "100% browser-local BibTeX one-click auditor: detect retracted papers, AI-hallucinated DOIs, and arXiv preprints with published versions.",
     icons: {

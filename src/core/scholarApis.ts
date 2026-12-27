@@ -6,7 +6,7 @@
  */
 
 export interface ScholarRecord {
-  source: "crossref" | "openalex";
+  source: "crossref" | "openalex" | "inspire";
   doi?: string;
   title: string;
   authors: string[];
@@ -160,10 +160,28 @@ function parseOpenAlexWork(work: any): ScholarRecord {
       : biblio.first_page || undefined;
 
   const isRetracted = Boolean(work.is_retracted);
-  const isPreprint =
+  const locations = [work.primary_location, ...(Array.isArray(work.locations) ? work.locations : [])].filter(Boolean);
+  let publishedVenue: string | undefined;
+  let publishedType: string | undefined;
+  for (const location of locations) {
+    const name = location?.source?.display_name ? String(location.source.display_name) : "";
+    const type = String(location?.source?.type || "").toLowerCase();
+    if (!name || !location?.is_published) continue;
+    if (type === "repository" || /arxiv|biorxiv|medrxiv|ssrn|zenodo|research square|research archive|repository|preprint/i.test(name)) continue;
+    if (type && !/journal|conference/i.test(type)) continue;
+    publishedVenue = name;
+    publishedType = type;
+    break;
+  }
+  const isPreprint = !publishedVenue && (
     workTypeRaw === "preprint" ||
     Boolean(doiRaw && /^10\.48550\/arxiv\./i.test(doiRaw)) ||
-    Boolean(sourceName && /arxiv|biorxiv|medrxiv|ssrn/i.test(sourceName));
+    Boolean(sourceName && /arxiv|biorxiv|medrxiv|ssrn/i.test(sourceName))
+  );
+  const resolvedVenue = publishedVenue || sourceName;
+  const resolvedWorkType: ScholarRecord["workType"] = publishedVenue
+    ? (publishedType === "conference" ? "inproceedings" : "article")
+    : workType;
 
   return {
     source: "openalex",
@@ -171,12 +189,12 @@ function parseOpenAlexWork(work: any): ScholarRecord {
     title,
     authors,
     year: typeof work.publication_year === "number" ? work.publication_year : undefined,
-    venue: sourceName,
+    venue: resolvedVenue,
     volume: biblio.volume ? String(biblio.volume) : undefined,
     issue: biblio.issue ? String(biblio.issue) : undefined,
     pages,
     publisher: loc?.source?.host_organization_name ? String(loc.source.host_organization_name) : undefined,
-    workType,
+    workType: resolvedWorkType,
     isRetracted,
     retractionNotice: isRetracted ? "Flagged as retracted in OpenAlex" : undefined,
     isPreprint,
@@ -215,4 +233,132 @@ export async function searchOpenAlexByTitle(title: string, fetchFn: typeof fetch
   const res = await fetchJson(url, fetchFn);
   if (!res.ok || !Array.isArray(res.data?.results)) return [];
   return res.data.results.map(parseOpenAlexWork);
+}
+
+
+export function isArxivDoi(doi?: string): boolean {
+  if (!doi) return false;
+  return /^10\.48550\/arxiv\./i.test(doi.replace(/^https?:\/\/doi\.org\//i, "").trim());
+}
+
+export async function searchCrossrefByTitleAndAuthor(
+  title: string,
+  author: string,
+  fetchFn: typeof fetch = fetch,
+): Promise<ScholarRecord[]> {
+  const params = new URLSearchParams({
+    "query.title": title,
+    rows: "12",
+    mailto: "citeguard@draftledger.dev",
+  });
+  if (author) params.set("query.author", author);
+  const res = await fetchJson(`https://api.crossref.org/works?${params.toString()}`, fetchFn);
+  if (!res.ok || !Array.isArray(res.data?.message?.items)) return [];
+  return res.data.message.items.map(parseCrossrefWork);
+}
+
+export async function fetchDataCiteArxivMetadata(
+  arxivId: string,
+  fetchFn: typeof fetch = fetch,
+): Promise<{ title?: string; authors?: string[]; year?: number } | null> {
+  const baseId = arxivId.replace(/v\d+$/i, "");
+  const res = await fetchJson(
+    `https://api.datacite.org/dois/${encodeURIComponent(`10.48550/arXiv.${baseId}`)}`,
+    fetchFn,
+  );
+  if (!res.ok) return null;
+  const attrs = res.data?.data?.attributes;
+  if (!attrs) return null;
+  const title = attrs.titles?.[0]?.title ? String(attrs.titles[0].title) : undefined;
+  const authors = (Array.isArray(attrs.creators) ? attrs.creators : [])
+    .map((c: any) => String(c?.name || [c?.givenName, c?.familyName].filter(Boolean).join(" ")))
+    .filter(Boolean);
+  const year = attrs.publicationYear ? Number(attrs.publicationYear) : undefined;
+  return { title, authors, year };
+}
+
+function inspireSurname(name: string): string {
+  const clean = name.replace(/[{}]/g, "").trim();
+  if (!clean) return "";
+  if (clean.includes(",")) return clean.split(",")[0].trim().toLowerCase();
+  const parts = clean.split(/\s+/);
+  return (parts[parts.length - 1] || "").toLowerCase();
+}
+
+export async function lookupInspirePublishedVersion(
+  arxivId: string,
+  title: string,
+  surname: string,
+  entryYear: number | undefined,
+  fetchFn: typeof fetch = fetch,
+): Promise<ScholarRecord | null> {
+  const baseId = arxivId.replace(/v\d+$/i, "");
+  if (!baseId || !title || !surname) return null;
+  const params = new URLSearchParams({
+    q: `arxiv:${baseId}`,
+    size: "3",
+    fields: "titles,authors,dois,publication_info,arxiv_eprints",
+  });
+  const res = await fetchJson(`https://inspirehep.net/api/literature?${params.toString()}`, fetchFn);
+  if (!res.ok) return null;
+  const hits = res.data?.hits?.hits || [];
+  for (const hit of hits) {
+    const record = hit?.metadata || {};
+    const ids = (Array.isArray(record.arxiv_eprints) ? record.arxiv_eprints : [])
+      .map((e: any) => String(e?.value || "").replace(/v\d+$/i, ""));
+    if (!ids.includes(baseId)) continue;
+    const candidateTitle = record.titles?.[0]?.title ? String(record.titles[0].title) : "";
+    const authors = (Array.isArray(record.authors) ? record.authors : [])
+      .map((a: any) => String(a?.full_name || ""))
+      .filter(Boolean);
+    if (!candidateTitle || !authors.length) continue;
+    if (inspireSurname(authors[0]) !== surname.toLowerCase()) continue;
+
+    const dois = (Array.isArray(record.dois) ? record.dois : [])
+      .map((d: any) => String(d?.value || "").replace(/^https?:\/\/doi\.org\//i, ""))
+      .filter((d: string) => d && !isArxivDoi(d));
+
+    let venue = "";
+    let year: number | undefined;
+    let workType: ScholarRecord["workType"] = "inproceedings";
+    const pubs = Array.isArray(record.publication_info) ? record.publication_info : [];
+    for (const pub of pubs) {
+      const ref = String(pub?.conference_record?.$ref || "");
+      if (!/^https:\/\/inspirehep\.net\/api\/conferences\/\d+$/.test(ref)) continue;
+      const conf = await fetchJson(ref, fetchFn);
+      if (!conf.ok) continue;
+      const meta = conf.data?.metadata || conf.data || {};
+      const confTitle = meta?.titles?.[0]?.title ? String(meta.titles[0].title) : "";
+      if (!confTitle) continue;
+      const acronym = Array.isArray(meta?.acronyms) ? String(meta.acronyms[0] || "").replace(/\s+\d{4}$/, "") : "";
+      venue = acronym && !confTitle.toLowerCase().includes(acronym.toLowerCase())
+        ? `${confTitle} (${acronym})`
+        : confTitle;
+      if (meta?.opening_date) year = Number(String(meta.opening_date).slice(0, 4));
+      break;
+    }
+
+    if (dois[0]) {
+      const cr = await fetchCrossrefByDoi(dois[0], fetchFn);
+      if (cr.record && !cr.record.isPreprint && cr.record.venue) {
+        if (!venue) venue = cr.record.venue;
+        if (cr.record.year) year = cr.record.year;
+        workType = cr.record.workType || workType;
+      }
+    }
+    if (!venue) continue;
+    if (entryYear && year && year < entryYear) continue;
+    return {
+      source: "inspire",
+      doi: dois[0],
+      title: candidateTitle,
+      authors,
+      year,
+      venue,
+      workType,
+      isRetracted: false,
+      isPreprint: false,
+    };
+  }
+  return null;
 }

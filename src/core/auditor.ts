@@ -11,7 +11,11 @@ import {
   fetchCrossrefByDoi,
   fetchOpenAlexByDoi,
   searchCrossrefByTitle,
+  searchCrossrefByTitleAndAuthor,
   searchOpenAlexByTitle,
+  fetchDataCiteArxivMetadata,
+  lookupInspirePublishedVersion,
+  isArxivDoi,
 } from "./scholarApis";
 
 export type AuditStatus =
@@ -102,7 +106,8 @@ function isPublishedVersionCandidate(
   if (rec.isPreprint || !rec.venue) return false;
   if (titleJaccard(entryTitle, rec.title) < 0.85) return false;
   if (!surname || rec.authors.length === 0) return false;
-  if (!recordHasSurname(rec, surname)) return false;
+  if (!recordFirstAuthorMatches(rec, surname)) return false;
+  if (rec.venue && /arxiv|biorxiv|medrxiv|ssrn|zenodo|research square|research archive|repository|preprint/i.test(rec.venue)) return false;
   if (entryYear && rec.year && rec.year < entryYear) return false;
   return true;
 }
@@ -110,6 +115,15 @@ function isPublishedVersionCandidate(
 function recordHasSurname(record: ScholarRecord, surname: string): boolean {
   if (!surname || record.authors.length === 0) return true;
   return record.authors.some((a) => a.toLowerCase().includes(surname));
+}
+
+function recordFirstAuthorMatches(record: ScholarRecord, surname: string): boolean {
+  if (!surname || record.authors.length === 0) return false;
+  const first = record.authors[0].replace(/[{}]/g, "").trim();
+  const candidate = first.includes(",")
+    ? first.split(",")[0].trim().toLowerCase()
+    : (first.split(/\s+/).pop() || "").toLowerCase();
+  return candidate === surname.toLowerCase();
 }
 
 function buildUpgradedEntry(base: BibTeXEntry, pub: ScholarRecord): BibTeXEntry {
@@ -135,7 +149,15 @@ function buildUpgradedEntry(base: BibTeXEntry, pub: ScholarRecord): BibTeXEntry 
   if (pub.issue) fields.number = pub.issue;
   if (pub.pages) fields.pages = pub.pages;
   if (pub.publisher) fields.publisher = pub.publisher;
-  if (pub.doi) fields.doi = pub.doi;
+  if (pub.doi && !isArxivDoi(pub.doi)) {
+    fields.doi = pub.doi;
+  } else {
+    delete fields.doi;
+    if (!fields.eprint) {
+      const id = extractArxivId(base);
+      if (id) fields.eprint = id.replace(/v\d+$/i, "");
+    }
+  }
 
   return {
     type: targetType,
@@ -277,14 +299,37 @@ export async function auditSingleEntry(
     (!entry.fields.journal || /arxiv/i.test(entry.fields.journal)) &&
     !entry.fields.booktitle;
 
-  if (isArxivEntry && title && status !== "retracted") {
-    const [crPubs, oaPubs] = await Promise.all([
-      searchCrossrefByTitle(title, fetchFn),
-      searchOpenAlexByTitle(title, fetchFn),
+  if (isArxivEntry && status !== "retracted" && arxivId) {
+    let lookupTitle = title;
+    let lookupSurname = surname;
+    let lookupYear = entryYear;
+    if (!lookupTitle || lookupTitle.toLowerCase().startsWith("arxiv:") || !lookupSurname) {
+      const meta = await fetchDataCiteArxivMetadata(arxivId, fetchFn);
+      if (meta?.title && (!lookupTitle || lookupTitle.toLowerCase().startsWith("arxiv:"))) lookupTitle = meta.title;
+      if (meta?.authors?.length && !lookupSurname) lookupSurname = firstAuthorSurname(meta.authors.join(" and "));
+      if (!lookupYear && meta?.year) lookupYear = meta.year;
+    }
+
+    const [crPubs, crAuthorPubs, oaPubs, oaDirect] = await Promise.all([
+      lookupTitle ? searchCrossrefByTitle(lookupTitle, fetchFn) : Promise.resolve([]),
+      lookupTitle ? searchCrossrefByTitleAndAuthor(lookupTitle, lookupSurname, fetchFn) : Promise.resolve([]),
+      lookupTitle ? searchOpenAlexByTitle(lookupTitle, fetchFn) : Promise.resolve([]),
+      fetchOpenAlexByDoi(`10.48550/arXiv.${arxivId.replace(/v\d+$/i, "")}`, fetchFn),
     ]);
-    const publishedCandidate = [...crPubs, ...oaPubs]
-      .filter((rec) => isPublishedVersionCandidate(title, entryYear, surname, rec))
-      .sort((a, b) => titleJaccard(title, b.title) - titleJaccard(title, a.title))[0];
+    const oaDirectRecords = oaDirect.record ? [oaDirect.record] : [];
+    let publishedCandidate = [...crAuthorPubs, ...crPubs, ...oaDirectRecords, ...oaPubs]
+      .filter((rec) => isPublishedVersionCandidate(lookupTitle, lookupYear, lookupSurname, rec))
+      .sort((a, b) => titleJaccard(lookupTitle, b.title) - titleJaccard(lookupTitle, a.title))[0];
+
+    if (!publishedCandidate) {
+      const inspire = await lookupInspirePublishedVersion(arxivId, lookupTitle, lookupSurname, lookupYear, fetchFn);
+      if (inspire && isPublishedVersionCandidate(lookupTitle, lookupYear, lookupSurname, inspire)) {
+        publishedCandidate = inspire;
+      }
+    } else if (!publishedCandidate.doi || isArxivDoi(publishedCandidate.doi)) {
+      const inspire = await lookupInspirePublishedVersion(arxivId, lookupTitle, lookupSurname, lookupYear, fetchFn);
+      if (inspire?.doi && !isArxivDoi(inspire.doi)) publishedCandidate = { ...publishedCandidate, doi: inspire.doi };
+    }
 
     if (publishedCandidate) {
       upgradedEntry = buildUpgradedEntry(fixedEntry, publishedCandidate);
