@@ -235,6 +235,46 @@ describe("Citation Auditor — Retraction, Hallucination, Mismatch & arXiv Upgra
     expect(apa.content).toContain("https://doi.org/10.1145/3613904.3642100");
   });
 
+  it("does not upgrade an arXiv preprint to a different work with a similar title", async () => {
+    const entry = {
+      type: "misc",
+      key: "vaswani2017attention",
+      fields: {
+        author: "Vaswani, Ashish and Shazeer, Noam and Parmar, Niki",
+        title: "Attention Is All You Need",
+        journal: "arXiv preprint arXiv:1706.03762",
+        eprint: "1706.03762",
+        year: "2017",
+      },
+    };
+    const mockFetch = makeMockFetch({
+      "api.crossref.org/works?query.bibliographic=": {
+        status: 200,
+        body: {
+          message: {
+            items: [
+              {
+                DOI: "10.1007/978-3-031-84300-6_13",
+                title: ["Is Attention All You Need?"],
+                author: [{ family: "Mineault", given: "P" }],
+                published: { "date-parts": [[2025]] },
+                "container-title": ["From Human Attention to Computational Attention"],
+                type: "book-chapter",
+              },
+            ],
+          },
+        },
+      },
+      "api.openalex.org/works?search=": {
+        status: 200,
+        body: { results: [] },
+      },
+    });
+    const [result] = await auditBatch([entry], { fetchFn: mockFetch });
+    expect(result.status).not.toBe("preprint_upgradable");
+    expect(result.upgradedEntry).toBeUndefined();
+  });
+
   it("computes high similarity for matching titles and low for unrelated titles", () => {
     expect(computeTitleSimilarity("Attention Is All You Need", "Attention is all you need!")).toBeGreaterThan(0.95);
     expect(computeTitleSimilarity("Attention Is All You Need", "Coastal Sediment Transport")).toBeLessThan(0.2);

@@ -75,6 +75,38 @@ function firstAuthorSurname(authorField?: string): string {
   return (parts[parts.length - 1] || "").toLowerCase();
 }
 
+
+function titleJaccard(a: string, b: string): number {
+  const tokA = new Set(normalizeTextTokens(a));
+  const tokB = new Set(normalizeTextTokens(b));
+  if (tokA.size === 0 || tokB.size === 0) return 0;
+  let inter = 0;
+  for (const t of tokA) {
+    if (tokB.has(t)) inter++;
+  }
+  const union = tokA.size + tokB.size - inter;
+  return union === 0 ? 0 : inter / union;
+}
+
+/**
+ * A published-version upgrade must be the same work, not a later paper that
+ * merely reuses the same words. Require a near-identical title token set and
+ * the same first-author surname. A missing author is not enough evidence.
+ */
+function isPublishedVersionCandidate(
+  entryTitle: string,
+  entryYear: number | undefined,
+  surname: string,
+  rec: ScholarRecord,
+): boolean {
+  if (rec.isPreprint || !rec.venue) return false;
+  if (titleJaccard(entryTitle, rec.title) < 0.85) return false;
+  if (!surname || rec.authors.length === 0) return false;
+  if (!recordHasSurname(rec, surname)) return false;
+  if (entryYear && rec.year && rec.year < entryYear) return false;
+  return true;
+}
+
 function recordHasSurname(record: ScholarRecord, surname: string): boolean {
   if (!surname || record.authors.length === 0) return true;
   return record.authors.some((a) => a.toLowerCase().includes(surname));
@@ -250,12 +282,9 @@ export async function auditSingleEntry(
       searchCrossrefByTitle(title, fetchFn),
       searchOpenAlexByTitle(title, fetchFn),
     ]);
-    const publishedCandidate = [...crPubs, ...oaPubs].find(
-      (rec) =>
-        !rec.isPreprint &&
-        Boolean(rec.venue) &&
-        computeTitleSimilarity(title, rec.title) >= 0.72
-    );
+    const publishedCandidate = [...crPubs, ...oaPubs]
+      .filter((rec) => isPublishedVersionCandidate(title, entryYear, surname, rec))
+      .sort((a, b) => titleJaccard(title, b.title) - titleJaccard(title, a.title))[0];
 
     if (publishedCandidate) {
       upgradedEntry = buildUpgradedEntry(fixedEntry, publishedCandidate);

@@ -194,7 +194,7 @@ export async function fetchCrossrefByDoi(doi: string, fetchFn: typeof fetch = fe
 }
 
 export async function searchCrossrefByTitle(title: string, fetchFn: typeof fetch = fetch): Promise<ScholarRecord[]> {
-  const url = `https://api.crossref.org/works?query.bibliographic=${encodeURIComponent(title)}&rows=4&mailto=citeguard@draftledger.dev`;
+  const url = `https://api.crossref.org/works?query.bibliographic=${encodeURIComponent(title)}&rows=12&mailto=citeguard@draftledger.dev`;
   const res = await fetchJson(url, fetchFn);
   if (!res.ok || !Array.isArray(res.data?.message?.items)) return [];
   return res.data.message.items.map(parseCrossrefWork);
@@ -211,7 +211,7 @@ export async function fetchOpenAlexByDoi(doi: string, fetchFn: typeof fetch = fe
 }
 
 export async function searchOpenAlexByTitle(title: string, fetchFn: typeof fetch = fetch): Promise<ScholarRecord[]> {
-  const url = `https://api.openalex.org/works?search=${encodeURIComponent(title)}&per-page=4&mailto=citeguard@draftledger.dev`;
+  const url = `https://api.openalex.org/works?search=${encodeURIComponent(title)}&per-page=12&mailto=citeguard@draftledger.dev`;
   const res = await fetchJson(url, fetchFn);
   if (!res.ok || !Array.isArray(res.data?.results)) return [];
   return res.data.results.map(parseOpenAlexWork);
