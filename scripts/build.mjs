@@ -50,7 +50,7 @@ function makeBaseManifest() {
     manifest_version: 3,
     name: "CiteGuard — BibTeX Auditor & Retraction Checker",
     short_name: "CiteGuard",
-    version: "1.0.3",
+    version: "1.0.4",
     description:
       "100% browser-local BibTeX one-click auditor: detect retracted papers, AI-hallucinated DOIs, and arXiv preprints with published versions.",
     icons: {

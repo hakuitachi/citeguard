@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { auditBatch, auditSingleEntry, computeTitleSimilarity } from "../src/core/auditor";
+import { auditBatch, auditSingleEntry, computeTitleSimilarity, normalizeVenueName } from "../src/core/auditor";
 import {
   analyzeAndFixHygiene,
   extractArxivId,
@@ -11,6 +11,7 @@ import {
 } from "../src/core/bibtexParser";
 import { exportAuditResults } from "../src/core/exporter";
 import { CREEM_PLANS } from "../src/config/creem";
+import { CreemLicenseClient } from "../src/license/creemClient";
 import {
   LicenseManager,
   MemoryStorageAdapter,
@@ -419,5 +420,44 @@ describe("Build & Package Integrity", () => {
     // Confirm release zips exist
     expect(fs.existsSync(path.join(root, "releases/citeguard-v1.0.0-chrome.zip"))).toBe(true);
     expect(fs.existsSync(path.join(root, "releases/citeguard-v1.0.0-firefox.zip"))).toBe(true);
+  });
+});
+
+describe("Creem client default fetch binding", () => {
+  it("calls the global fetch without a client instance as `this` (service worker Illegal invocation)", async () => {
+    const original = globalThis.fetch;
+    let seenThis: unknown = "unset";
+    globalThis.fetch = function (this: unknown) {
+      seenThis = this;
+      if (this !== undefined && this !== globalThis) {
+        throw new TypeError("Failed to execute 'fetch' on 'WorkerGlobalScope': Illegal invocation");
+      }
+      return Promise.resolve(
+        new Response(
+          JSON.stringify({
+            status: "active",
+            product_id: CREEM_PLANS.lifetime.productId,
+            instance: { id: "inst_bind", status: "active" },
+          }),
+          { status: 200 }
+        )
+      );
+    } as typeof fetch;
+    try {
+      const client = new CreemLicenseClient({ apiBaseUrl: "https://api.creem.io" });
+      const res = await client.activate("TEST-KEY", "CiteGuard-Browser");
+      expect(res.ok).toBe(true);
+      expect(seenThis === undefined || seenThis === globalThis).toBe(true);
+    } finally {
+      globalThis.fetch = original;
+    }
+  });
+});
+
+describe("Venue casing", () => {
+  it("restores NeurIPS venue casing and leaves other venues unchanged", () => {
+    expect(normalizeVenueName("neural information processing systems")).toBe("Neural Information Processing Systems");
+    expect(normalizeVenueName("neural information processing systems (NeurIPS)")).toBe("Neural Information Processing Systems (NeurIPS)");
+    expect(normalizeVenueName("Nature Machine Intelligence")).toBe("Nature Machine Intelligence");
   });
 });

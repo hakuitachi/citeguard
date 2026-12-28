@@ -490,7 +490,7 @@ export const App: React.FC = () => {
 
       <footer className="ftr">
         <span>100% Local • Crossref + OpenAlex</span>
-        <span>v1.0.2</span>
+        <span>v1.0.4</span>
       </footer>
     </div>
   );

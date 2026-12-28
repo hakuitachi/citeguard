@@ -126,6 +126,24 @@ function recordFirstAuthorMatches(record: ScholarRecord, surname: string): boole
   return candidate === surname.toLowerCase();
 }
 
+/**
+ * Some registries return venue names in lowercase (e.g. INSPIRE lists NeurIPS as
+ * "neural information processing systems"). Restore display casing for known venues.
+ */
+const KNOWN_VENUE_CASING: Record<string, string> = {
+  "neural information processing systems": "Neural Information Processing Systems",
+  "advances in neural information processing systems": "Advances in Neural Information Processing Systems",
+};
+
+export function normalizeVenueName(venue: string): string {
+  const trimmed = venue.trim();
+  const m = trimmed.match(/^(.*?)(\s*\([^()]*\))?$/);
+  const base = (m?.[1] ?? trimmed).trim();
+  const suffix = m?.[2] ?? "";
+  const fixed = KNOWN_VENUE_CASING[base.toLowerCase()];
+  return fixed ? `${fixed}${suffix}` : trimmed;
+}
+
 function buildUpgradedEntry(base: BibTeXEntry, pub: ScholarRecord): BibTeXEntry {
   const fields: Record<string, string> = { ...base.fields };
   const targetType = pub.workType === "inproceedings" ? "inproceedings" : pub.workType === "book" ? "book" : "article";
@@ -138,11 +156,12 @@ function buildUpgradedEntry(base: BibTeXEntry, pub: ScholarRecord): BibTeXEntry 
   }
   if (pub.year) fields.year = String(pub.year);
   if (pub.venue) {
+    const venue = normalizeVenueName(pub.venue);
     if (targetType === "inproceedings") {
-      fields.booktitle = pub.venue;
+      fields.booktitle = venue;
       delete fields.journal;
     } else {
-      fields.journal = pub.venue;
+      fields.journal = venue;
     }
   }
   if (pub.volume) fields.volume = pub.volume;

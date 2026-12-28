@@ -33,8 +33,8 @@ Buy CiteGuard Pro: [Lifetime $15](https://www.creem.io/payment/prod_iJaDsaIoPeL5
 
 ## Install from Release
 Download the latest prebuilt extension archive from [GitHub Releases](https://github.com/hakuitachi/citeguard/releases):
-- **Chrome / Edge**: [citeguard-v1.0.3-chrome.zip](https://github.com/hakuitachi/citeguard/releases/download/v1.0.3/citeguard-v1.0.3-chrome.zip) → unzip and load via `chrome://extensions` (Developer Mode → Load unpacked).
-- **Firefox**: [citeguard-v1.0.3-firefox.zip](https://github.com/hakuitachi/citeguard/releases/download/v1.0.3/citeguard-v1.0.3-firefox.zip) → load via `about:debugging#/runtime/this-firefox`.
+- **Chrome / Edge**: [citeguard-v1.0.4-chrome.zip](https://github.com/hakuitachi/citeguard/releases/download/v1.0.4/citeguard-v1.0.4-chrome.zip) → unzip and load via `chrome://extensions` (Developer Mode → Load unpacked).
+- **Firefox**: [citeguard-v1.0.4-firefox.zip](https://github.com/hakuitachi/citeguard/releases/download/v1.0.4/citeguard-v1.0.4-firefox.zip) → load via `about:debugging#/runtime/this-firefox`.
 
 ## Development & Build
 ```bash

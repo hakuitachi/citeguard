@@ -43,7 +43,10 @@ export class CreemLicenseClient {
 
   constructor(opts: CreemClientOptions) {
     this.baseUrl = opts.apiBaseUrl.replace(/\/+$/, "");
-    this.fetchFn = opts.fetchFn || fetch;
+    // Call the global fetch without binding it to this client instance.
+    // In extension service workers, `this.fetchFn(...)` would otherwise invoke
+    // fetch with the client as `this`, which throws "Illegal invocation".
+    this.fetchFn = opts.fetchFn || ((input, init) => fetch(input, init));
     this.timeoutMs = opts.timeoutMs ?? 12000;
   }
 
